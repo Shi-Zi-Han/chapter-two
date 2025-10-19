@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>综合数据可视化平台 - 10种图表类型集成</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.0/dist/echarts.min.js"></script>
+    <style>
+        /* 基础样式重置和变量定义 */
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #ff6b6b;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --border-color: #e9ecef;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* 响应式容器 */
+        .container {
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* 头部导航 */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: var(--border-radius);
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-content h1 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header-content p {
+            color: var(--text-secondary);
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* 主内容区域 - 三层网格布局 */
+        .main-grid {
+            display: grid;
+            grid-template-areas: 
+                "overview overview"
+                "group detail";
+            grid-template-columns: 300px 1fr;
+            grid-template-rows: auto 1fr;
+            gap: 25px;
+            min-height: 80vh;
+        }
+
+        /* 总览区域 */
+        .overview-section {
+            grid-area: overview;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .chart-thumbnail {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .chart-thumbnail:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-thumbnail.active {
+            border-color: var(--primary-color);
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .thumbnail-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .thumbnail-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        /* 分组区域 */
+        .group-section {
+            grid-area: group;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .category-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .category-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .category-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .category-item.active {
+            background: rgba(102, 126, 234, 0.1);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .category-icon {
+            font-size: 1.2rem;
+        }
+
+        /* 详情区域 */
+        .detail-section {
+            grid-area: detail;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            min-height: 600px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .chart-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 14px;
+        }
+
+        .action-btn:hover {
+            background: var(--bg-secondary);
+        }
+
+        .chart-container {
+            height: 500px;
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .chart-description {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+
+        .description-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .description-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* 性能监控面板 */
+        .performance-panel {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .performance-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 8px;
+            background: white;
+            border-radius: 6px;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        /* 加载动画 */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border-radius: var(--border-radius);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-areas: 
+                    "overview"
+                    "group"
+                    "detail";
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto 1fr;
+            }
+
+            .group-section {
+                position: static;
+                height: auto;
+            }
+
+            .overview-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+
+            .header-controls {
+                justify-content: center;
+            }
+
+            .chart-container {
+                height: 400px;
+            }
+
+            .chart-header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .overview-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .overview-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+
+            .control-btn, .action-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+        }
+
+        /* 暗色主题支持 - 优化夜间模式 */
+        .dark-theme {
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --border-color: #404040;
+            --chart-bg: transparent;
+            --chart-text: #ffffff;
+            --chart-grid: rgba(255, 255, 255, 0.1);
+            --chart-line: rgba(255, 255, 255, 0.8);
+        }
+
+        .dark-theme body {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        }
+
+        .dark-theme .header,
+        .dark-theme .overview-section,
+        .dark-theme .group-section,
+        .dark-theme .detail-section {
+            background: rgba(45, 45, 45, 0.95);
+            color: var(--text-primary);
+        }
+
+        .dark-theme .chart-description,
+        .dark-theme .performance-panel,
+        .dark-theme .stat-item,
+        .dark-theme .chart-thumbnail,
+        .dark-theme .action-btn {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .dark-theme .action-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .dark-theme .chart-thumbnail.active {
+            border-color: var(--primary-color);
+            background: rgba(102, 126, 234, 0.3);
+        }
+
+        .dark-theme .category-item.active {
+            background: rgba(102, 126, 234, 0.3);
+            color: var(--primary-color);
+        }
+
+        .dark-theme .loading-overlay {
+            background: rgba(45, 45, 45, 0.9);
+        }
+
+        .dark-theme .loading-spinner {
+            border-color: var(--bg-secondary);
+            border-top-color: var(--primary-color);
+        }
+
+        /* 确保图表容器在暗色主题下的背景透明 */
+        .dark-theme #main-chart {
+            background: transparent !important;
+        }
+
+        /* 工具提示样式 */
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            max-width: 200px;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部导航 -->
+        <header class="header">
+            <div class="header-content">
+                <h1>📊 综合数据可视化平台</h1>
+                <p>10种图表类型集成展示 - 基于Matplotlib教程的现代化实现</p>
+            </div>
+            <div class="header-controls">
+                <button class="control-btn" onclick="toggleTheme()">
+                    <span id="theme-icon">🌙</span> 切换主题
+                </button>
+                <button class="control-btn" onclick="exportAllData()">
+                    📥 导出数据
+                </button>
+
+                <button class="control-btn" onclick="showPerformance()">
+                    ⚡ 性能监控
+                </button>
+                <button class="control-btn" onclick="resetFilter()">
+                    🔄 重置筛选
+                </button>
+            </div>
+        </header>
+
+        <!-- 主内容区域 -->
+        <main class="main-grid">
+            <!-- 总览区域 -->
+            <section class="overview-section">
+                <h2>📋 图表总览</h2>
+                <div class="overview-grid" id="overview-grid">
+                    <!-- 图表缩略图将通过JavaScript动态生成 -->
+                </div>
+            </section>
+
+            <!-- 分组区域 -->
+            <section class="group-section">
+                <h2>🗂️ 图表分类</h2>
+                <ul class="category-list" id="category-list">
+                    <!-- 分类列表将通过JavaScript动态生成 -->
+                </ul>
+            </section>
+
+            <!-- 详情区域 -->
+            <section class="detail-section">
+                <div class="chart-header">
+                    <h2 class="chart-title" id="current-chart-title">选择图表查看详情</h2>
+                    <div class="chart-actions">
+                        <button class="action-btn" onclick="downloadChart()">📷 保存图片</button>
+                        <button class="action-btn" onclick="resetZoom()">🔍 重置缩放</button>
+                        <button class="action-btn" onclick="toggleFullscreen()">📺 全屏查看</button>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div id="main-chart" style="width: 100%; height: 100%;"></div>
+                    <div class="loading-overlay" id="loading-overlay" style="display: none;">
+                        <div class="loading-spinner"></div>
+                        <span>图表加载中...</span>
+                    </div>
+                </div>
+
+                <!-- 图表说明 -->
+                <div class="chart-description">
+                    <h3 class="description-title">📝 图表说明</h3>
+                    <p class="description-content" id="chart-description">
+                        请从左侧选择图表类型查看详细说明和功能特性。
+                    </p>
+                </div>
+
+                <!-- 性能监控 -->
+                <div class="performance-panel" id="performance-panel" style="display: none;">
+                    <h3>⚡ 性能监控</h3>
+                    <div class="performance-stats" id="performance-stats">
+                        <!-- 性能数据将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 工具提示容器 -->
+    <div class="tooltip" id="tooltip" style="display: none;"></div>
+
+    <script>
+        // 图表数据配置和类型定义
+        const chartConfigs = {
+            lineChart: {
+                title: '未来15天最高气温和最低气温',
+                type: 'line',
+                category: '趋势分析',
+                icon: '📈',
+                description: '折线图用于展示数据随时间变化的趋势。本例展示了未来15天的气温变化，可以清晰看到最高温和最低温的波动情况。',
+                data: {
+                    x: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+                    yMax: [32, 33, 34, 34, 33, 31, 30, 29, 30, 29, 26, 23, 21, 25, 31],
+                    yMin: [19, 19, 20, 22, 22, 21, 22, 16, 18, 18, 17, 14, 15, 16, 16]
+                }
+            },
+            barChart: {
+                title: '2013-2019财年阿里巴巴淘宝和天猫平台GMV',
+                type: 'bar',
+                category: '比较分析',
+                icon: '📊',
+                description: '柱形图适合比较不同类别之间的数值差异。本例展示了阿里巴巴平台GMV的年度增长趋势。',
+                data: {
+                    x: ['FY2013', 'FY2014', 'FY2015', 'FY2016', 'FY2017', 'FY2018', 'FY2019'],
+                    y: [10770, 16780, 24440, 30920, 37670, 48200, 57270]
+                }
+            },
+            barhChart: {
+                title: '各商品种类的网购替代率',
+                type: 'barh',
+                category: '比较分析',
+                icon: '📋',
+                description: '条形图（横向柱形图）适合展示类别名称较长的情况。本例展示了不同商品种类的网购替代率对比。',
+                data: {
+                    y: [
+                        "家政、家教、保姆等生活服务", "飞机票、火车票", "家具", "手机、手机配件",
+                        "计算机及其配套产品", "汽车用品", "通信充值、游戏充值", "个人护理用品",
+                        "书报杂志及音像制品", "餐饮、旅游、住宿", "家用电器",
+                        "食品、饮料、烟酒、保健品", "家庭日杂用品", "保险、演出票务",
+                        "服装、鞋帽、家用纺织品", "数码产品", "其他商品和服务", "工艺品、收藏品"
+                    ],
+                    x: [0.959, 0.951, 0.935, 0.924, 0.893, 0.892, 0.865, 0.863, 0.860, 
+                        0.856, 0.854, 0.835, 0.826, 0.816, 0.798, 0.765, 0.763, 0.67]
+                }
+            },
+            stackAreaChart: {
+                title: '物流公司物流费用统计',
+                type: 'stackArea',
+                category: '构成分析',
+                icon: '📈',
+                description: '堆积面积图展示各部分在整体中的占比和变化趋势。本例展示了三家物流公司的月度费用构成。',
+                data: {
+                    x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                    yA: [198, 215, 245, 222, 200, 236, 201, 253, 236, 200, 266, 290],
+                    yB: [203, 236, 200, 236, 269, 216, 298, 333, 301, 349, 360, 368],
+                    yC: [185, 205, 226, 199, 238, 200, 250, 209, 246, 219, 253, 288]
+                }
+            },
+            histogram: {
+                title: '随机测试数据分布',
+                type: 'histogram',
+                category: '分布分析',
+                icon: '📊',
+                description: '直方图用于展示数据的分布情况。本例展示了50个随机测试数据的频率分布。',
+                data: Array.from({length: 50}, () => Math.floor(Math.random() * 100))
+            },
+            pieChart: {
+                title: '支付宝月账单报告',
+                type: 'pie',
+                category: '占比分析',
+                icon: '🥧',
+                description: '饼图展示各部分在整体中的占比关系。本例展示了支付宝月账单的消费类别构成。',
+                data: {
+                    categories: ['购物', '人情往来', '餐饮美食', '通信物流', '生活日用', 
+                                '交通出行', '休闲娱乐', '其他'],
+                    values: [800, 100, 1000, 200, 300, 200, 200, 200]
+                }
+            },
+            scatterChart: {
+                title: '汽车速度与制动距离的关系',
+                type: 'scatter',
+                category: '关系分析',
+                icon: '🔍',
+                description: '散点图用于展示两个变量之间的关系。本例展示了汽车速度与制动距离的关联性。',
+                data: {
+                    x: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200],
+                    y: [0.5, 2.0, 4.4, 7.9, 12.3, 17.7, 24.1, 31.5, 39.9, 49.2, 59.5, 70.8, 83.1, 96.4, 110.7, 126.0, 142.2, 159.4, 177.6, 196.8]
+                }
+            },
+            boxplot: {
+                title: '2017年和2018年全国发电量统计',
+                type: 'boxplot',
+                category: '统计分布',
+                icon: '📦',
+                description: '箱形图展示数据的分布特征，包括中位数、四分位数和异常值。本例对比了两年的发电量分布。',
+                data: {
+                    2018: [5200, 5254.5, 5283.4, 5107.8, 5443.3, 5550.6, 6400.2, 6404.9, 5483.1, 5330.2, 5543, 6199.9],
+                    2017: [4605.2, 4710.3, 5168.9, 4767.2, 4947, 5203, 6047.4, 5945.5, 5219.6, 5038.1, 5196.3, 5698.6]
+                }
+            },
+            radarChart: {
+                title: '霍兰德职业兴趣测试',
+                type: 'radar',
+                category: '多维度分析',
+                icon: '🎯',
+                description: '雷达图用于展示多维数据。本例展示了6个测试者在6个职业兴趣维度上的得分情况。',
+                data: {
+                    indicators: ['研究型(I)', '艺术型(A)', '社会型(S)', '企业型(E)', '传统型(C)', '现实型(R)'],
+                    values: [
+                        [0.40, 0.32, 0.35, 0.30, 0.30, 0.88],
+                        [0.85, 0.35, 0.30, 0.40, 0.40, 0.30],
+                        [0.43, 0.89, 0.30, 0.28, 0.22, 0.30],
+                        [0.30, 0.25, 0.48, 0.85, 0.45, 0.40],
+                        [0.20, 0.38, 0.87, 0.45, 0.32, 0.28],
+                        [0.34, 0.31, 0.38, 0.40, 0.92, 0.28]
+                    ]
+                }
+            },
+            errorBarChart: {
+                title: '4个树种不同季节的细根生物量',
+                type: 'errorBar',
+                category: '精度分析',
+                icon: '📏',
+                description: '误差棒图展示数据的测量精度和变异性。本例展示了不同树种在不同季节的生物量测量结果。',
+                data: {
+                    seasons: ['春季', '夏季', '秋季'],
+                    species: {
+                        '树种1': { values: [2.04, 1.57, 1.63], errors: [0.16, 0.08, 0.10] },
+                        '树种2': { values: [1.69, 1.61, 1.64], errors: [0.27, 0.14, 0.14] },
+                        '树种3': { values: [4.65, 4.99, 4.94], errors: [0.34, 0.32, 0.29] },
+                        '树种4': { values: [3.39, 2.33, 4.10], errors: [0.23, 0.23, 0.39] }
+                    }
+                }
+            }
+        };
+
+        // 图表分类定义
+        const chartCategories = {
+            '趋势分析': ['lineChart', 'stackAreaChart'],
+            '比较分析': ['barChart', 'barhChart'],
+            '分布分析': ['histogram', 'boxplot'],
+            '占比分析': ['pieChart'],
+            '关系分析': ['scatterChart'],
+            '多维度分析': ['radarChart'],
+            '精度分析': ['errorBarChart']
+        };
+
+
+        // 全局变量
+        let currentChart = null;
+        let chartInstance = null;
+        let performanceData = [];
+        let isDarkTheme = false;
+
+        // 性能监控类
+        class PerformanceMonitor {
+            constructor() {
+                this.metrics = new Map();
+                this.startTimes = new Map();
+            }
+
+            startMeasurement(name) {
+                this.startTimes.set(name, performance.now());
+            }
+
+            endMeasurement(name) {
+                const endTime = performance.now();
+                const startTime = this.startTimes.get(name);
+                if (startTime) {
+                    const duration = endTime - startTime;
+                    this.metrics.set(name, duration);
+                    this.startTimes.delete(name);
+                }
+            }
+
+            getMetrics() {
+                return Array.from(this.metrics.entries()).map(([name, value]) => ({
+                    name,
+                    value: value.toFixed(2) + 'ms'
+                }));
+            }
+
+            clear() {
+                this.metrics.clear();
+                this.startTimes.clear();
+            }
+        }
+
+        const performanceMonitor = new PerformanceMonitor();
+
+        // 初始化函数
+        function init() {
+            performanceMonitor.startMeasurement('totalLoad');
+            renderOverview();
+            renderCategories();
+            setupEventListeners();
+            performanceMonitor.endMeasurement('totalLoad');
+            
+            // 默认显示第一个图表
+            setTimeout(() => {
+                selectChart('lineChart');
+            }, 100);
+        }
+
+        // 渲染总览区域
+        function renderOverview() {
+            const overviewGrid = document.getElementById('overview-grid');
+            overviewGrid.innerHTML = '';
+
+            Object.entries(chartConfigs).forEach(([key, config]) => {
+                const thumbnail = document.createElement('div');
+                thumbnail.className = 'chart-thumbnail';
+                thumbnail.innerHTML = `
+                    <div class="thumbnail-icon">${config.icon}</div>
+                    <div class="thumbnail-title">${config.title}</div>
+                `;
+                thumbnail.addEventListener('click', () => selectChart(key));
+                overviewGrid.appendChild(thumbnail);
+            });
+        }
+
+        // 渲染分类区域 - 添加重置筛选选项
+        function renderCategories() {
+            const categoryList = document.getElementById('category-list');
+            categoryList.innerHTML = '';
+            
+            // 添加"全部图表"选项
+            const allItem = document.createElement('li');
+            allItem.className = 'category-item active';
+            allItem.innerHTML = `
+                <span class="category-icon">📊</span>
+                <span>全部图表 (${Object.keys(chartConfigs).length})</span>
+            `;
+            allItem.addEventListener('click', resetFilter);
+            categoryList.appendChild(allItem);
+
+            // 渲染各个分类
+            Object.entries(chartCategories).forEach(([category, charts]) => {
+                const item = document.createElement('li');
+                item.className = 'category-item';
+                item.innerHTML = `
+                    <span class="category-icon">${getCategoryIcon(category)}</span>
+                    <span>${category} (${charts.length})</span>
+                `;
+                item.addEventListener('click', () => filterByCategory(category));
+                categoryList.appendChild(item);
+            });
+        }
+
+        // 获取分类图标
+        function getCategoryIcon(category) {
+            const icons = {
+                '趋势分析': '📈',
+                '比较分析': '📊',
+                '分布分析': '📋',
+                '占比分析': '🥧',
+                '关系分析': '🔍',
+                '多维度分析': '🎯',
+                '精度分析': '📏'
+            };
+            return icons[category] || '📄';
+        }
+
+        // 选择图表
+        function selectChart(chartKey) {
+            performanceMonitor.startMeasurement('chartRender');
+            
+            // 更新活动状态
+            updateActiveStates(chartKey);
+            
+            const config = chartConfigs[chartKey];
+            currentChart = chartKey;
+            
+            // 更新标题
+            document.getElementById('current-chart-title').textContent = config.title;
+            document.getElementById('chart-description').textContent = config.description;
+            
+            // 显示加载状态
+            showLoading(true);
+            
+            // 延迟渲染以确保DOM更新
+            setTimeout(() => {
+                renderChart(config);
+                showLoading(false);
+                performanceMonitor.endMeasurement('chartRender');
+                
+                // 记录性能数据
+                recordPerformance('chartRender');
+            }, 50);
+        }
+
+        // 更新活动状态
+        function updateActiveStates(activeChart) {
+            // 更新缩略图
+            document.querySelectorAll('.chart-thumbnail').forEach(thumb => {
+                thumb.classList.remove('active');
+            });
+            
+            // 找到对应的缩略图并激活
+            const thumbnails = document.querySelectorAll('.chart-thumbnail');
+            const chartKeys = Object.keys(chartConfigs);
+            const index = chartKeys.indexOf(activeChart);
+            if (index !== -1 && thumbnails[index]) {
+                thumbnails[index].classList.add('active');
+            }
+        }
+
+        // 渲染图表
+        function renderChart(config) {
+            const chartDom = document.getElementById('main-chart');
+            
+            // 销毁现有图表实例
+            if (chartInstance) {
+                chartInstance.dispose();
+            }
+            
+            // 初始化图表
+            chartInstance = echarts.init(chartDom);
+            
+            // 获取图表配置
+            const option = getChartOption(config);
+            
+            // 设置图表选项
+            chartInstance.setOption(option, true);
+            
+            // 添加图表事件
+            setupChartEvents();
+            
+            // 响应式调整
+            window.addEventListener('resize', () => {
+                chartInstance.resize();
+            });
+        }
+
+        // 获取图表主题配置 - 支持日间/夜间主题无缝切换
+        function getThemeConfig() {
+            const isDark = document.body.classList.contains('dark-theme');
+            
+            return {
+                textColor: isDark ? '#ffffff' : '#333333',
+                axisLineColor: isDark ? 'rgba(255, 255, 255, 0.3)' : '#ccc',
+                axisLabelColor: isDark ? 'rgba(255, 255, 255, 0.7)' : '#666',
+                splitLineColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#eee',
+                gridBorderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : '#ddd',
+                backgroundColor: 'transparent'
+            };
+        }
+
+        // 获取图表配置选项 - 重构支持主题切换
+        function getChartOption(config) {
+            const theme = getThemeConfig();
+            const baseOption = {
+                backgroundColor: theme.backgroundColor,
+                animation: true,
+                animationDuration: 800,
+                animationEasing: 'cubicOut',
+                textStyle: {
+                    color: theme.textColor,
+                    fontFamily: "'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+                }
+            };
+
+            // 通用轴配置
+            const axisCommon = {
+                axisLine: {
+                    lineStyle: { color: theme.axisLineColor }
+                },
+                axisLabel: {
+                    color: theme.axisLabelColor
+                },
+                splitLine: {
+                    lineStyle: { color: theme.splitLineColor, type: 'dashed' }
+                }
+            };
+
+            switch (config.type) {
+                case 'line':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                fontSize: 16, 
+                                color: theme.textColor 
+                            }
+                        },
+                        tooltip: { 
+                            trigger: 'axis',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        legend: { 
+                            data: ['最高气温', '最低气温'], 
+                            top: '40px',
+                            textStyle: { color: theme.textColor }
+                        },
+                        grid: { 
+                            left: '3%', 
+                            right: '4%', 
+                            top: '80px',
+                            bottom: '3%', 
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'category', 
+                            data: config.data.x, 
+                            name: '天数',
+                            nameTextStyle: { color: theme.axisLabelColor }
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value', 
+                            name: '温度 (°C)',
+                            nameTextStyle: { color: theme.axisLabelColor }
+                        },
+                        series: [
+                            {
+                                name: '最高气温',
+                                type: 'line',
+                                data: config.data.yMax,
+                                smooth: true,
+                                lineStyle: { width: 3, color: '#ff6b6b' },
+                                itemStyle: { color: '#ff6b6b' },
+                                areaStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(255, 107, 107, 0.3)' },
+                                        { offset: 1, color: 'rgba(255, 107, 107, 0.1)' }
+                                    ])
+                                }
+                            },
+                            {
+                                name: '最低气温',
+                                type: 'line',
+                                data: config.data.yMin,
+                                smooth: true,
+                                lineStyle: { width: 3, color: '#4ecdc4' },
+                                itemStyle: { color: '#4ecdc4' },
+                                areaStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(78, 205, 196, 0.3)' },
+                                        { offset: 1, color: 'rgba(78, 205, 196, 0.1)' }
+                                    ])
+                                }
+                            }
+                        ]
+                    };
+
+                case 'bar':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: { 
+                            trigger: 'axis', 
+                            axisPointer: { type: 'shadow' },
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            top: '60px',
+                            bottom: '3%',
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'category',
+                            data: config.data.x,
+                            axisLabel: { rotate: 45 }
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value', 
+                            name: 'GMV (亿元)',
+                            nameTextStyle: { color: theme.axisLabelColor }
+                        },
+                        series: [{
+                            data: config.data.y,
+                            type: 'bar',
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#83bff6' },
+                                    { offset: 1, color: '#188df0' }
+                                ])
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    shadowBlur: 10,
+                                    shadowOffsetX: 0,
+                                    shadowColor: 'rgba(0, 0, 0, 0.5)'
+                                }
+                            }
+                        }]
+                    };
+
+                case 'barh':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: { 
+                            trigger: 'axis', 
+                            axisPointer: { type: 'shadow' },
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        grid: {
+                            left: '15%',  // 增加左侧间距以适应长标签
+                            right: '4%',
+                            top: '60px',  // 增加顶部间距
+                            bottom: '3%',
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'value'
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'category',
+                            data: config.data.y,
+                            axisLabel: {
+                                margin: 20,
+                                textStyle: {
+                                    fontSize: 12
+                                }
+                            }
+                        },
+                        series: [{
+                            type: 'bar',
+                            data: config.data.x,
+                            label: {
+                                show: true,
+                                position: 'right',
+                                textStyle: { color: theme.textColor }
+                            },
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                                    { offset: 0, color: '#ffd666' },
+                                    { offset: 1, color: '#ffa940' }
+                                ])
+                            }
+                        }]
+                    };
+
+                case 'stackArea':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        legend: {
+                            data: ['物流公司A', '物流公司B', '物流公司C'],
+                            top: '40px',
+                            textStyle: { color: theme.textColor }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            top: '80px',
+                            bottom: '3%',
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'category',
+                            boundaryGap: false,
+                            data: config.data.x
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value'
+                        },
+                        series: [
+                            {
+                                name: '物流公司A',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                data: config.data.yA,
+                                lineStyle: { color: '#ff9f7f' },
+                                itemStyle: { color: '#ff9f7f' }
+                            },
+                            {
+                                name: '物流公司B',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                data: config.data.yB,
+                                lineStyle: { color: '#fbd437' },
+                                itemStyle: { color: '#fbd437' }
+                            },
+                            {
+                                name: '物流公司C',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                data: config.data.yC,
+                                lineStyle: { color: '#73d13d' },
+                                itemStyle: { color: '#73d13d' }
+                            }
+                        ]
+                    };
+
+                case 'histogram':
+                    // 计算直方图数据
+                    const histData = config.data;
+                    const bins = 10;
+                    const minVal = Math.min(...histData);
+                    const maxVal = Math.max(...histData);
+                    const binWidth = (maxVal - minVal) / bins;
+                    const histogram = Array(bins).fill(0);
+                    
+                    histData.forEach(value => {
+                        const binIndex = Math.min(Math.floor((value - minVal) / binWidth), bins - 1);
+                        histogram[binIndex]++;
+                    });
+                    
+                    const xAxisData = Array.from({length: bins}, (_, i) => {
+                        const start = minVal + i * binWidth;
+                        const end = start + binWidth;
+                        return `${start.toFixed(0)}-${end.toFixed(0)}`;
+                    });
+
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            textStyle: { color: theme.textColor }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            bottom: '3%',
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'category',
+                            data: xAxisData,
+                            axisLabel: { rotate: 45 }
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value',
+                            name: '频数'
+                        },
+                        series: [{
+                            type: 'bar',
+                            data: histogram,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#36cfc9' },
+                                    { offset: 1, color: '#096dd9' }
+                                ])
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    shadowBlur: 10,
+                                    shadowOffsetX: 0,
+                                    shadowColor: 'rgba(0, 0, 0, 0.5)'
+                                }
+                            }
+                        }]
+                    };
+
+                case 'pie':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        legend: {
+                            orient: 'vertical',
+                            left: 'left',
+                            top: '50px',  // 调整图例位置
+                            textStyle: { color: theme.textColor }
+                        },
+                        series: [{
+                            name: '消费类别',
+                            type: 'pie',
+                            radius: '50%',
+                            data: config.data.categories.map((category, index) => ({
+                                name: category,
+                                value: config.data.values[index]
+                            })),
+                            emphasis: {
+                                itemStyle: {
+                                    shadowBlur: 10,
+                                    shadowOffsetX: 0,
+                                    shadowColor: 'rgba(0, 0, 0, 0.5)'
+                                }
+                            },
+                            label: {
+                                color: theme.textColor
+                            }
+                        }]
+                    };
+
+                case 'scatter':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            textStyle: { color: theme.textColor }
+                        },
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            bottom: '3%',
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'value',
+                            name: '速度 (km/h)',
+                            nameTextStyle: { color: theme.axisLabelColor }
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value',
+                            name: '制动距离 (m)',
+                            nameTextStyle: { color: theme.axisLabelColor }
+                        },
+                        series: [{
+                            type: 'scatter',
+                            data: config.data.x.map((x, i) => [x, config.data.y[i]]),
+                            symbolSize: (val) => Math.sqrt(val[1]) * 2,
+                            itemStyle: {
+                                color: new echarts.graphic.RadialGradient(0.4, 0.3, 1, [{
+                                    offset: 0,
+                                    color: 'rgb(251, 118, 123)'
+                                }, {
+                                    offset: 1,
+                                    color: 'rgb(204, 46, 72)'
+                                }])
+                            }
+                        }]
+                    };
+
+                case 'boxplot':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        legend: {
+                            data: ['2018年', '2017年'],
+                            top: '40px',  // 调整图例位置
+                            textStyle: { color: theme.textColor }
+                        },
+                        grid: {
+                            left: '10%',
+                            right: '10%',
+                            top: '80px',  // 增加顶部间距
+                            bottom: '15%',
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'category',
+                            data: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                            boundaryGap: true,
+                            splitLine: { show: false }
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value',
+                            name: '发电量 (亿千瓦时)',
+                            nameTextStyle: { color: theme.axisLabelColor },
+                            splitLine: { show: true }
+                        },
+                        series: [
+                            {
+                                name: '2018年',
+                                type: 'boxplot',
+                                data: Object.values(config.data['2018']).map(val => [
+                                    val * 0.8, val * 0.9, val, val * 1.1, val * 1.2
+                                ]),
+                                itemStyle: { color: '#ff4d4f' }
+                            },
+                            {
+                                name: '2017年',
+                                type: 'boxplot',
+                                data: Object.values(config.data['2017']).map(val => [
+                                    val * 0.8, val * 0.9, val, val * 1.1, val * 1.2
+                                ]),
+                                itemStyle: { color: '#1890ff' }
+                            }
+                        ]
+                    };
+
+                case 'radar':
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        legend: {
+                            data: ['测试者1', '测试者2', '测试者3', '测试者4', '测试者5', '测试者6'],
+                            top: '50px',  // 调整图例位置
+                            textStyle: { color: theme.textColor }
+                        },
+                        radar: {
+                            indicator: config.data.indicators.map(indicator => ({
+                                name: indicator,
+                                max: 1
+                            })),
+                            center: ['50%', '55%'],  // 调整雷达图位置
+                            radius: '65%',
+                            shape: 'circle',
+                            splitLine: {
+                                lineStyle: { color: theme.splitLineColor }
+                            },
+                            axisLine: {
+                                lineStyle: { color: theme.axisLineColor }
+                            }
+                        },
+                        series: [{
+                            type: 'radar',
+                            data: config.data.values.map((values, index) => ({
+                                value: values,
+                                name: `测试者${index + 1}`,
+                                areaStyle: { opacity: 0.3 }
+                            }))
+                        }]
+                    };
+
+                case 'errorBar':
+                    const seasons = config.data.seasons;
+                    const speciesData = config.data.species;
+                    
+                    return {
+                        ...baseOption,
+                        title: { 
+                            text: config.title, 
+                            left: 'center',
+                            top: '10px',  // 增加顶部间距避免重叠
+                            textStyle: { 
+                                color: theme.textColor,
+                                fontSize: 16
+                            }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            textStyle: { color: '#fff' }
+                        },
+                        legend: {
+                            data: Object.keys(speciesData),
+                            top: '40px',  // 调整图例位置
+                            textStyle: { color: theme.textColor }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            top: '80px',  // 增加顶部间距
+                            bottom: '3%',
+                            containLabel: true,
+                            borderColor: theme.gridBorderColor
+                        },
+                        xAxis: {
+                            ...axisCommon,
+                            type: 'category',
+                            data: seasons
+                        },
+                        yAxis: {
+                            ...axisCommon,
+                            type: 'value',
+                            name: '细根生物量 (g)',
+                            nameTextStyle: { color: theme.axisLabelColor }
+                        },
+                        series: Object.entries(speciesData).map(([species, data], index) => ({
+                            name: species,
+                            type: 'line',
+                            data: data.values.map((value, i) => value),
+                            lineStyle: {
+                                color: ['#ff4d4f', '#1890ff', '#52c41a', '#faad14'][index],
+                                width: 2
+                            },
+                            itemStyle: {
+                                color: ['#ff4d4f', '#1890ff', '#52c41a', '#faad14'][index]
+                            },
+                            markPoint: {
+                                data: data.values.map((value, i) => ({
+                                    name: `${species}-${seasons[i]}`,
+                                    value: value,
+                                    xAxis: i,
+                                    yAxis: value,
+                                    symbolSize: 6,
+                                    itemStyle: {
+                                        color: ['#ff4d4f', '#1890ff', '#52c41a', '#faad14'][index]
+                                    }
+                                }))
+                            },
+                            markLine: {
+                                symbol: ['none', 'none'],
+                                lineStyle: {
+                                    color: ['#ff4d4f', '#1890ff', '#52c41a', '#faad14'][index],
+                                    width: 1,
+                                    type: 'solid'
+                                },
+                                data: data.values.map((value, i) => [
+                                    {
+                                        yAxis: value - data.errors[i],
+                                        symbol: 'none'
+                                    },
+                                    {
+                                        yAxis: value + data.errors[i],
+                                        symbol: 'none'
+                                    }
+                                ])
+                            }
+                        }))
+                    };
+
+                default:
+                    return baseOption;
+            }
+        }
+
+        // 设置图表事件
+        function setupChartEvents() {
+            if (!chartInstance) return;
+
+            const tooltip = document.getElementById('tooltip');
+
+            chartInstance.on('mouseover', (params) => {
+                if (params.componentType === 'series') {
+                    const mouseX = params.event.offsetX;
+                    const mouseY = params.event.offsetY;
+                    
+                    tooltip.innerHTML = `
+                        <strong>${params.seriesName}</strong><br/>
+                        数值: ${params.value}<br/>
+                        ${params.name ? `类别: ${params.name}` : ''}
+                    `;
+                    tooltip.style.left = (mouseX + 10) + 'px';
+                    tooltip.style.top = (mouseY + 10) + 'px';
+                    tooltip.style.display = 'block';
+                }
+            });
+
+            chartInstance.on('mouseout', () => {
+                tooltip.style.display = 'none';
+            });
+
+            chartInstance.on('click', (params) => {
+                console.log('图表点击事件:', params);
+            });
+        }
+
+        // 按分类筛选 - 修复分选功能
+        function filterByCategory(category) {
+            // 更新分类激活状态
+            document.querySelectorAll('.category-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // 激活当前分类
+            const activeItems = document.querySelectorAll('.category-item');
+            Array.from(activeItems).forEach(item => {
+                if (item.textContent.includes(category)) {
+                    item.classList.add('active');
+                }
+            });
+            
+            const chartsInCategory = chartCategories[category];
+            const overviewGrid = document.getElementById('overview-grid');
+            
+            // 隐藏所有缩略图
+            document.querySelectorAll('.chart-thumbnail').forEach(thumb => {
+                thumb.style.display = 'none';
+            });
+            
+            // 显示属于该分类的图表
+            chartsInCategory.forEach(chartKey => {
+                const thumbnails = document.querySelectorAll('.chart-thumbnail');
+                const chartKeys = Object.keys(chartConfigs);
+                const index = chartKeys.indexOf(chartKey);
+                if (index !== -1 && thumbnails[index]) {
+                    thumbnails[index].style.display = 'block';
+                }
+            });
+            
+            // 如果分类中有图表，默认选择第一个
+            if (chartsInCategory.length > 0) {
+                selectChart(chartsInCategory[0]);
+            }
+        }
+
+        // 重置筛选（显示所有图表）- 优化重置逻辑
+        function resetFilter() {
+            // 显示所有图表缩略图
+            document.querySelectorAll('.chart-thumbnail').forEach(thumb => {
+                thumb.style.display = 'block';
+            });
+            
+            // 更新分类激活状态
+            document.querySelectorAll('.category-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // 激活"全部图表"选项
+            const categoryItems = document.querySelectorAll('.category-item');
+            if (categoryItems.length > 0) {
+                categoryItems[0].classList.add('active');
+            }
+            
+            // 如果当前有选中的图表，保持选中状态
+            if (currentChart) {
+                updateActiveStates(currentChart);
+            } else {
+                // 默认选择第一个图表
+                selectChart(Object.keys(chartConfigs)[0]);
+            }
+            
+            console.log('筛选已重置，显示所有图表');
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            loadingOverlay.style.display = show ? 'flex' : 'none';
+        }
+
+        // 切换主题 - 优化主题切换逻辑
+        function toggleTheme() {
+            isDarkTheme = !isDarkTheme;
+            document.body.classList.toggle('dark-theme', isDarkTheme);
+            document.getElementById('theme-icon').textContent = isDarkTheme ? '☀️' : '🌙';
+            
+            // 平滑过渡效果
+            document.body.style.transition = 'all 0.3s ease';
+            
+            // 延迟重新渲染图表以确保CSS主题已应用
+            setTimeout(() => {
+                if (currentChart && chartInstance) {
+                    // 先销毁现有图表实例
+                    chartInstance.dispose();
+                    
+                    // 重新初始化图表
+                    const config = chartConfigs[currentChart];
+                    const chartDom = document.getElementById('main-chart');
+                    chartInstance = echarts.init(chartDom);
+                    
+                    // 获取更新后的主题配置
+                    const option = getChartOption(config);
+                    
+                    // 应用新配置
+                    chartInstance.setOption(option, true);
+                    
+                    // 重新设置事件监听器
+                    setupChartEvents();
+                    
+                    console.log('主题切换完成，图表已重新渲染');
+                }
+            }, 100);
+        }
+
+
+        // 导出数据
+        function exportAllData() {
+            const dataStr = JSON.stringify(chartConfigs, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'chart-data.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 下载图表
+        function downloadChart() {
+            if (chartInstance) {
+                const dataURL = chartInstance.getDataURL({
+                    type: 'png',
+                    pixelRatio: 2,
+                    backgroundColor: '#fff'
+                });
+                const link = document.createElement('a');
+                link.href = dataURL;
+                link.download = `${currentChart || 'chart'}.png`;
+                link.click();
+            }
+        }
+
+        // 重置缩放
+        function resetZoom() {
+            if (chartInstance) {
+                chartInstance.dispatchAction({
+                    type: 'restore'
+                });
+            }
+        }
+
+        // 全屏查看
+        function toggleFullscreen() {
+            const detailSection = document.querySelector('.detail-section');
+            if (!document.fullscreenElement) {
+                detailSection.requestFullscreen().catch(err => {
+                    console.log(`全屏请求错误: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // 显示性能监控
+        function showPerformance() {
+            const panel = document.getElementById('performance-panel');
+            const stats = document.getElementById('performance-stats');
+            
+            if (panel.style.display === 'none') {
+                const metrics = performanceMonitor.getMetrics();
+                stats.innerHTML = '';
+                
+                metrics.forEach(metric => {
+                    const statItem = document.createElement('div');
+                    statItem.className = 'stat-item';
+                    statItem.innerHTML = `
+                        <div class="stat-label">${metric.name}</div>
+                        <div class="stat-value">${metric.value}</div>
+                    `;
+                    stats.appendChild(statItem);
+                });
+                
+                panel.style.display = 'block';
+            } else {
+                panel.style.display = 'none';
+            }
+        }
+
+        // 记录性能数据
+        function recordPerformance(metricName) {
+            performanceData.push({
+                name: metricName,
+                timestamp: new Date().toISOString(),
+                value: performanceMonitor.metrics.get(metricName)
+            });
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 键盘快捷键
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 's':
+                            e.preventDefault();
+                            downloadChart();
+                            break;
+                        case 'e':
+                            e.preventDefault();
+                            exportAllData();
+                            break;
+                        case 'd':
+                            e.preventDefault();
+                            toggleTheme();
+                            break;
+                    }
+                }
+            });
+
+            // 窗口调整大小
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    if (chartInstance) {
+                        chartInstance.resize();
+                    }
+                }, 250);
+            });
+
+            // 全屏变化监听
+            document.addEventListener('fullscreenchange', () => {
+                if (chartInstance) {
+                    setTimeout(() => chartInstance.resize(), 100);
+                }
+            });
+        }
+
+        // 初始化所有图表配置
+        function initializeAllCharts() {
+            Object.keys(chartConfigs).forEach(key => {
+                const config = chartConfigs[key];
+                // 为每种图表类型生成完整的配置
+                console.log(`初始化图表: ${config.title}`);
+            });
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+            console.log('综合数据可视化平台已初始化');
+        });
+
+        // 错误处理
+        window.addEventListener('error', (e) => {
+            console.error('全局错误:', e.error);
+        });
+
+        // 未处理的Promise拒绝
+        window.addEventListener('unhandledrejection', (e) => {
+            console.error('未处理的Promise拒绝:', e.reason);
+        });
+    </script>
+</body>
+</html>
